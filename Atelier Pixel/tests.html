@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests unitaires - Atelier Pixel</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.res{list-style:none;margin:0 0 1.5rem;padding:0;border:1px solid var(--line);border-radius:.375rem}
+.res li{display:flex;gap:.75rem;padding:.6rem .9rem;border-top:1px solid var(--line)}
+.res li:first-child{border-top:0}
+.res .mark{font-weight:700;width:1.2rem}
+.res .ok .mark{color:var(--ok)}
+.res .ko .mark{color:var(--danger)}
+.res small{display:block;color:var(--danger)}
+.bilan{font-size:1.1rem;font-weight:600;margin-bottom:1rem}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <a class="logo" href="index.html">Atelier Pixel</a>
+    <nav aria-label="Navigation principale">
+      <a href="index.html">Accueil</a>
+      <a href="contact.html">Contact</a>
+      <a href="connexion.html" id="nav-connexion">Connexion</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page wrap">
+  <h1 class="page-title">Tests unitaires</h1>
+  <p class="bilan" id="bilan" aria-live="polite">Exécution…</p>
+  <ul class="res" id="res"></ul>
+  <p style="color:var(--muted)">Ces tests portent sur <code>validators.js</code>. En ligne de commande : <code>node --test</code>.</p>
+</main>
+
+<footer><div class="wrap">© 2026 Atelier Pixel. Site de démonstration sans base de données.</div></footer>
+
+<script>
+/* Mini lanceur : fournit test() et assert à tests/validators.test.js */
+window.__resultats = [];
+window.__test = function (nom, fn) {
+  try { fn(); window.__resultats.push({ nom: nom, ok: true }); }
+  catch (e) { window.__resultats.push({ nom: nom, ok: false, erreur: e.message }); }
+};
+window.__assert = {
+  ok: function (v, m) { if (!v) throw new Error(m || 'valeur fausse'); },
+  equal: function (a, b, m) { if (a !== b) throw new Error(m || ('attendu ' + JSON.stringify(b) + ', reçu ' + JSON.stringify(a))); }
+};
+</script>
+<script src="validators.js"></script>
+<script src="tests/validators.test.js"></script>
+<script>
+(function () {
+  var liste = document.getElementById('res');
+  var r = window.__resultats;
+  r.forEach(function (t) {
+    var li = document.createElement('li');
+    li.className = t.ok ? 'ok' : 'ko';
+    var m = document.createElement('span'); m.className = 'mark'; m.textContent = t.ok ? '✓' : '✗';
+    var d = document.createElement('div'); d.textContent = t.nom;
+    if (!t.ok) { var s = document.createElement('small'); s.textContent = t.erreur; d.appendChild(s); }
+    li.appendChild(m); li.appendChild(d); liste.appendChild(li);
+  });
+  var reussis = r.filter(function (t) { return t.ok; }).length;
+  document.getElementById('bilan').textContent = reussis + ' / ' + r.length + ' tests réussis';
+})();
+</script>
+<script src="script.js"></script>
+</body>
+</html>

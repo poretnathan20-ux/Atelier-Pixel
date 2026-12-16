@@ -32,6 +32,20 @@
       .forEach(function (v) { assert.notEqual(V.email(v), '', 'devrait refuser : ' + JSON.stringify(v)); });
   });
 
+  test('email : accepte les majuscules, refuse les virgules et les espaces au milieu', function () {
+    assert.equal(V.email('NOM@EXEMPLE.FR'), '', `V.email('NOM@EXEMPLE.FR') devrait être accepté`);
+    assert.notEqual(V.email('nom@exemple,fr'), '', `V.email('nom@exemple,fr') devrait être refusé`);
+    assert.notEqual(V.email('nom@exe mple.fr'), '', `V.email('nom@exe mple.fr') devrait être refusé`);
+    assert.notEqual(V.email(null), '', `V.email(null) devrait être refusé`);
+  });
+  test('chaque règle renvoie un message d’erreur lisible (texte non vide)', function () {
+    [V.nom(''), V.email(''), V.sujet(''), V.message(''), V.consentement(false), V.motDePasse(''),
+      V.date('2000-01-01', '2026-12-15')].forEach(function (m) {
+      assert.equal(typeof m, 'string');
+      assert.ok(m.length > 10, 'message trop court : ' + JSON.stringify(m));
+    });
+  });
+
   /* ---------- sujet ---------- */
   test('sujet : refuse la valeur vide, accepte un choix', function () {
     assert.notEqual(V.sujet(''), '', `V.sujet('') devrait être refusé`);
@@ -88,6 +102,14 @@
   test('identifiants : refuse un mauvais e-mail ou un mot de passe vide', function () {
     assert.equal(V.identifiants('autre@exemple.fr', 'motdepasse123', COMPTE), false);
     assert.equal(V.identifiants('demo@exemple.fr', '', COMPTE), false);
+  });
+  test('identifiants : les espaces autour du mot de passe comptent', function () {
+    assert.equal(V.identifiants('demo@exemple.fr', ' motdepasse123', COMPTE), false);
+    assert.equal(V.identifiants('demo@exemple.fr', 'motdepasse123 ', COMPTE), false);
+  });
+  test('identifiants : des champs absents ne plantent pas et sont refusés', function () {
+    assert.equal(V.identifiants(undefined, undefined, COMPTE), false);
+    assert.equal(V.identifiants(null, null, COMPTE), false);
   });
 
   /* ---------- export JSON ---------- */

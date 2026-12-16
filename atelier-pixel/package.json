@@ -4,9 +4,10 @@
   "private": true,
   "description": "Site de démonstration (accueil, contact, connexion) avec tests unitaires, sans base de données.",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test --test-reporter=spec",
+    "build": "npm test"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

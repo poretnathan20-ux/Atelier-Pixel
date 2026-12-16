@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests unitaires - Atelier Pixel</title>
+<meta name="claude:search" content="Page de tests unitaires en français, sobre, blanche. Elle lance les tests de validation du site, affiche pour chaque vérification la valeur obtenue, la valeur attendue et le verdict bon ou pas bon, permet d'introduire volontairement un bug dans une règle pour voir l'échec, montre le code source testé et propose un bac à sable.">
+<link rel="stylesheet" href="style.css">
+<style>
+.bilan{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.bilan strong{font-size:1.25rem;font-weight:600}
+.pill{display:inline-block;min-width:5.2rem;text-align:center;font-size:.78rem;font-weight:700;letter-spacing:.04em;padding:.15rem .5rem;border-radius:.25rem;border:1px solid}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+.pill.ko{color:var(--danger);border-color:var(--danger);background:#fdf2f3}
+h2.sub{font-size:1.25rem;margin:2.5rem 0 1rem}
+.res{margin:0 0 1rem;border:1px solid var(--line);border-radius:.375rem}
+.res details{border-top:1px solid var(--line)}
+.res details:first-child{border-top:0}
+.res summary{display:flex;gap:.75rem;align-items:center;padding:.65rem .9rem;cursor:pointer}
+.res summary .nom{flex:1}
+.res summary .n{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.res .tbl{padding:0 .9rem .9rem;overflow-x:auto}
+.res table{border-collapse:collapse;width:100%;font-size:.88rem}
+.res th,.res td{text-align:left;padding:.35rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+.res th{color:var(--muted);font-weight:600}
+.res td.v{font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.res tr.faux td{color:var(--danger);font-weight:600}
+.res .errtxt{margin:.6rem 0 0;font-weight:500;color:var(--danger)}
+.bug{display:none;border:1px solid var(--danger);border-radius:.375rem;padding:.75rem 1rem;margin-bottom:1rem;background:#fdf2f3;color:var(--danger);font-weight:500}
+.bug.show{display:block}
+.box{border:1px solid var(--line);border-radius:.375rem;padding:1.25rem;background:var(--soft)}
+.box p.aide{margin:0 0 1rem;color:var(--muted)}
+.inline{display:flex;gap:.75rem;flex-wrap:wrap;align-items:end}
+.inline .field{flex:1;min-width:14rem}
+.bac form{grid-template-columns:1fr;align-items:end}
+@media (min-width:44rem){.bac form{grid-template-columns:12rem 1fr 11rem auto}}
+.verdict{margin-top:1rem;min-height:3rem}
+.verdict dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1rem;margin:.6rem 0 0}
+.verdict dt{font-weight:600}
+.verdict dd{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.code details{border:1px solid var(--line);border-radius:.375rem;margin-bottom:.75rem}
+.code summary{padding:.65rem .9rem;cursor:pointer;font-weight:600}
+.code pre{margin:0;padding:.9rem;border-top:1px solid var(--line);overflow:auto;max-height:28rem;font:.82rem/1.55 ui-monospace,Menlo,Consolas,monospace;background:#fff;tab-size:2}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <a class="logo" href="index.html">Atelier Pixel</a>
+    <nav aria-label="Navigation principale">
+      <a href="index.html">Accueil</a>
+      <a href="contact.html">Contact</a>
+      <a href="connexion.html" id="nav-connexion">Connexion</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page wrap">
+  <h1 class="page-title">Tests unitaires</h1>
+
+  <div class="bug" id="bug-bandeau" role="status"></div>
+
+  <div class="bilan">
+    <strong id="bilan" aria-live="polite">Exécution…</strong>
+    <span class="pill" id="pastille" hidden></span>
+    <button class="btn ghost" type="button" id="relancer">Relancer</button>
+  </div>
+
+  <p style="color:var(--muted);margin-top:0">Chaque ligne se déplie pour montrer les vérifications. Une valeur vide <code>""</code> signifie que la règle accepte la saisie, sinon elle renvoie le message d'erreur.</p>
+  <div class="res" id="res"></div>
+
+  <h2 class="sub">Provoquer un échec</h2>
+  <div class="box">
+    <p class="aide">Introduisez un bug dans une règle de <code>validators.js</code> : les tests sont relancés et ceux qui détectent le bug passent en « PAS BON », avec l'erreur.</p>
+    <div class="inline">
+      <div class="field">
+        <label for="bug-choix">Bug à introduire</label>
+        <select id="bug-choix"></select>
+      </div>
+      <button class="btn" type="button" id="bug-appliquer">Introduire le bug</button>
+      <button class="btn ghost" type="button" id="bug-retablir">Rétablir le code</button>
+    </div>
+  </div>
+
+  <h2 class="sub">Code source</h2>
+  <div class="code" id="code"></div>
+
+  <h2 class="sub">Bac à sable</h2>
+  <div class="box bac">
+    <p class="aide">Choisissez une règle, saisissez une valeur et indiquez le résultat que vous attendez. Le test dit si c'est bon ou pas bon.</p>
+    <form id="bac-form" novalidate>
+      <div class="field">
+        <label for="bac-regle">Règle</label>
+        <select id="bac-regle">
+          <option value="nom">nom</option>
+          <option value="email">email</option>
+          <option value="message">message</option>
+          <option value="motDePasse">motDePasse</option>
+          <option value="date">date (AAAA-MM-JJ)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="bac-valeur">Valeur à tester</label>
+        <input id="bac-valeur" type="text" autocomplete="off" value="ada@exemple">
+      </div>
+      <div class="field">
+        <label for="bac-attendu">Résultat attendu</label>
+        <select id="bac-attendu">
+          <option value="valide">Valide</option>
+          <option value="invalide" selected>Invalide</option>
+        </select>
+      </div>
+      <div><button class="btn" type="submit">Tester</button></div>
+    </form>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+  </div>
+
+  <p style="color:var(--muted);margin-top:2rem">En ligne de commande : <code>npm test</code> (ou <code>node --test</code>).</p>
+</main>
+
+<footer><div class="wrap">© 2026 Atelier Pixel. Site de démonstration sans base de données.</div></footer>
+
+<script>
+/* Mini lanceur : fournit test() et assert à tests/validators.test.js et garde chaque vérification */
+window.__resultats = [];
+(function () {
+  var courant = null;
+  function fmt(v) { return v && v.raw ? v.raw : JSON.stringify(v); }
+  function noter(obtenu, attendu, ok) { if (courant) courant.verifs.push({ obtenu: obtenu, attendu: attendu, ok: ok }); }
+  window.__test = function (nom, fn) {
+    var t = { nom: nom, ok: true, verifs: [] };
+    courant = t;
+    try { fn(); } catch (e) { t.ok = false; t.erreur = e.message; }
+    courant = null;
+    window.__resultats.push(t);
+  };
+  window.__assert = {
+    ok: function (v, m) { noter(!!v, true, !!v); if (!v) throw new Error(m || 'la condition est fausse'); },
+    equal: function (a, b, m) {
+      var ok = a === b; noter(a, b, ok);
+      if (!ok) throw new Error(m ? m + ' (attendu ' + fmt(b) + ', obtenu ' + fmt(a) + ')' : 'attendu ' + fmt(b) + ', obtenu ' + fmt(a));
+    },
+    notEqual: function (a, b, m) {
+      var ok = a !== b; noter(a, { raw: '≠ ' + JSON.stringify(b) }, ok);
+      if (!ok) throw new Error((m ? m + ' : ' : '') + 'attendu autre chose que ' + fmt(b) + ', obtenu ' + fmt(a));
+    }
+  };
+})();
+</script>
+<script src="validators.js"></script>
+<script>
+(function () {
+  var V = window.Validators;
+  var ORIG = {};
+  Object.keys(V).forEach(function (k) { ORIG[k] = V[k]; });
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function fmt(v) { return v && v.raw ? v.raw : JSON.stringify(v); }
+  function s(v) { return v == null ? '' : String(v); }
+
+  /* ----- Bugs que l'on peut introduire (chacun remplace une règle par une version défectueuse) ----- */
+  var BUGS = {
+    mdp6: { libelle: 'motDePasse : minimum 6 caractères au lieu de 8', appliquer: function () {
+      V.motDePasse = function (v) { return s(v).length >= 6 ? '' : 'Le mot de passe fait au moins 8 caractères.'; }; } },
+    emailPoint: { libelle: 'email : accepte une adresse sans point (nom@exemple)', appliquer: function () {
+      V.email = function (v) { return /^[^\s@]+@[^\s@]+$/.test(s(v).trim()) ? '' : 'Adresse invalide.'; }; } },
+    dateAuj: { libelle: 'date : refuse la date du jour', appliquer: function () {
+      V.date = function (v, a) { if (!v) return ''; return v > a ? '' : 'La date doit être aujourd’hui ou plus tard.'; }; } },
+    mdpCasse: { libelle: 'identifiants : mot de passe insensible à la casse', appliquer: function () {
+      V.identifiants = function (m, p, c) { return s(m).trim().toLowerCase() === c.email && s(p).toLowerCase() === c.mdp.toLowerCase(); }; } },
+    msg10: { libelle: 'message : minimum 10 caractères au lieu de 20', appliquer: function () {
+      V.message = function (v) { return s(v).trim().length >= 10 ? '' : 'Décrivez votre projet.'; }; } }
+  };
+  var bugActif = null;
+
+  var choix = document.getElementById('bug-choix');
+  Object.keys(BUGS).forEach(function (k) {
+    var o = el('option', null, BUGS[k].libelle); o.value = k; choix.appendChild(o);
+  });
+
+  /* ----- Affichage des résultats ----- */
+  function afficher() {
+    var zone = document.getElementById('res');
+    zone.innerHTML = '';
+    var r = window.__resultats;
+    r.forEach(function (t) {
+      var d = document.createElement('details');
+      if (!t.ok) d.open = true;
+      var sm = document.createElement('summary');
+      sm.appendChild(el('span', 'pill ' + (t.ok ? 'ok' : 'ko'), t.ok ? 'BON' : 'PAS BON'));
+      sm.appendChild(el('span', 'nom', t.nom));
+      sm.appendChild(el('span', 'n', t.verifs.length + ' vérif.'));
+      d.appendChild(sm);
+
+      var box = el('div', 'tbl');
+      var tb = document.createElement('table');
+      var th = document.createElement('tr');
+      ['#', 'Obtenu', 'Attendu', 'Verdict'].forEach(function (h) { th.appendChild(el('th', null, h)); });
+      tb.appendChild(th);
+      t.verifs.forEach(function (v, i) {
+        var tr = document.createElement('tr');
+        if (!v.ok) tr.className = 'faux';
+        tr.appendChild(el('td', null, String(i + 1)));
+        tr.appendChild(el('td', 'v', fmt(v.obtenu)));
+        tr.appendChild(el('td', 'v', fmt(v.attendu)));
+        tr.appendChild(el('td', null, v.ok ? 'Bon' : 'Pas bon'));
+        tb.appendChild(tr);
+      });
+      box.appendChild(tb);
+      if (!t.ok) box.appendChild(el('p', 'errtxt', 'Erreur : ' + t.erreur));
+      d.appendChild(box);
+      zone.appendChild(d);
+    });
+    var bons = r.filter(function (t) { return t.ok; }).length;
+    document.getElementById('bilan').textContent = bons + ' / ' + r.length + ' tests bons';
+    var p = document.getElementById('pastille');
+    p.hidden = false;
+    p.className = 'pill ' + (bons === r.length ? 'ok' : 'ko');
+    p.textContent = bons === r.length ? 'TOUT EST BON' : (r.length - bons) + ' PAS BON';
+
+    var b = document.getElementById('bug-bandeau');
+    if (bugActif) { b.textContent = 'Bug introduit : ' + BUGS[bugActif].libelle + '. Le code d’origine est restauré avec « Rétablir le code ».'; b.classList.add('show'); }
+    else { b.textContent = ''; b.classList.remove('show'); }
+    document.getElementById('bug-retablir').disabled = !bugActif;
+  }
+
+  /* ----- Lancement : restaure le code, applique le bug éventuel, recharge le fichier de tests ----- */
+  function lancer(bug) {
+    Object.keys(ORIG).forEach(function (k) { V[k] = ORIG[k]; });
+    bugActif = bug || null;
+    if (bugActif) BUGS[bugActif].appliquer();
+    window.__resultats = [];
+    var ancien = document.getElementById('script-tests');
+    if (ancien) ancien.parentNode.removeChild(ancien);
+    var sc = document.createElement('script');
+    sc.id = 'script-tests';
+    sc.src = 'tests/validators.test.js';
+    sc.onload = afficher;
+    sc.onerror = function () { document.getElementById('bilan').textContent = 'Fichier de tests introuvable.'; };
+    document.body.appendChild(sc);
+  }
+
+  document.getElementById('relancer').addEventListener('click', function () { lancer(bugActif); });
+  document.getElementById('bug-appliquer').addEventListener('click', function () { lancer(choix.value); });
+  document.getElementById('bug-retablir').addEventListener('click', function () { lancer(null); });
+  lancer(null);
+
+  /* ----- Code source (les fichiers eux-mêmes, chargés tels quels) ----- */
+  var codeZone = document.getElementById('code');
+  ['validators.js', 'tests/validators.test.js'].forEach(function (chemin) {
+    var d = document.createElement('details');
+    d.appendChild(el('summary', null, chemin));
+    var pre = el('pre', null, 'Chargement…');
+    d.appendChild(pre);
+    codeZone.appendChild(d);
+    fetch(chemin).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) { pre.textContent = t; })
+      .catch(function () { pre.textContent = 'Impossible de charger ' + chemin + '.'; });
+  });
+
+  /* ----- Bac à sable ----- */
+  document.getElementById('bac-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var regle = document.getElementById('bac-regle').value;
+    var valeur = document.getElementById('bac-valeur').value;
+    var attendu = document.getElementById('bac-attendu').value;
+    var msg = regle === 'date' ? V.date(valeur, V.dateIso(new Date())) : V[regle](valeur);
+    var obtenu = msg === '' ? 'valide' : 'invalide';
+    var bon = obtenu === attendu;
+    var zoneV = document.getElementById('verdict');
+    zoneV.innerHTML = '';
+    zoneV.appendChild(el('span', 'pill ' + (bon ? 'ok' : 'ko'), bon ? 'BON' : 'PAS BON'));
+    var dl = document.createElement('dl');
+    [['Règle', regle + '(' + JSON.stringify(valeur) + ')'], ['Obtenu', obtenu + (msg ? ' : ' + msg : '')], ['Attendu', attendu]].forEach(function (l) {
+      dl.appendChild(el('dt', null, l[0])); dl.appendChild(el('dd', null, l[1]));
+    });
+    zoneV.appendChild(dl);
+  });
+})();
+</script>
+<script src="script.js"></script>
+</body>
+</html>
